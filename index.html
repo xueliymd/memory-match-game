@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>翻牌记忆 · Memory Match</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: linear-gradient(135deg, #fff8e1 0%, #ffe082 40%, #ffca28 100%);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 24px 12px;
+  }
+  h1 {
+    font-size: 32px;
+    color: #b8860b;
+    text-shadow: 0 0 12px rgba(255, 215, 0, .9), 0 2px 0 #fff;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .sub { color: #8d6e00; font-size: 14px; margin-bottom: 18px; }
+  .stats {
+    display: flex; gap: 24px; margin-bottom: 16px;
+    font-size: 16px; color: #5d4037; font-weight: bold;
+  }
+  .board {
+    display: grid; grid-template-columns: repeat(4, 78px); gap: 10px;
+  }
+  .card {
+    width: 78px; height: 78px; border-radius: 12px; cursor: pointer;
+    background: linear-gradient(145deg, #ffd54f, #ffb300);
+    box-shadow: 0 4px 10px rgba(0,0,0,.18);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 38px; transition: transform .25s;
+    user-select: none;
+  }
+  .card:hover { transform: scale(1.06); }
+  .card.flipped, .card.matched {
+    background: #fff; transform: rotateY(180deg);
+  }
+  .card.matched { box-shadow: 0 0 0 3px #ffd700, 0 4px 12px rgba(255,193,7,.6); }
+  .card .face { display: none; }
+  .card.flipped .face, .card.matched .face { display: block; }
+  .card .back { color: #fff; text-shadow: 0 2px 4px rgba(0,0,0,.25); }
+  .card.flipped .back, .card.matched .back { display: none; }
+  #win {
+    display: none; margin-top: 18px; font-size: 22px; font-weight: bold;
+    color: #b8860b; text-shadow: 0 0 10px rgba(255,215,0,.9);
+  }
+  button {
+    margin-top: 18px; padding: 10px 28px; font-size: 16px; cursor: pointer;
+    border: none; border-radius: 24px; color: #fff;
+    background: linear-gradient(145deg, #ffa726, #fb8c00);
+    box-shadow: 0 4px 10px rgba(0,0,0,.2);
+  }
+  button:hover { filter: brightness(1.08); }
+</style>
+</head>
+<body>
+  <h1>✨ 翻牌记忆 ✨</h1>
+  <div class="sub">翻开两张牌，找出相同的图案，集齐 8 对就赢啦！</div>
+  <div class="stats">
+    <span>步数：<b id="moves">0</b></span>
+    <span>已配对：<b id="pairs">0</b> / 8</span>
+    <span>用时：<b id="time">0</b> 秒</span>
+  </div>
+  <div class="board" id="board"></div>
+  <div id="win">🎉 恭喜你，全部找齐啦！🎉</div>
+  <button onclick="init()">重新开始</button>
+  <script>
+    const EMOJIS = ["🍎","🚀","🐼","🎈","🌸","⚽","🐱","🍕"];
+    let first = null, lock = false, moves = 0, pairs = 0, seconds = 0, timer = null;
+    function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+    function init(){
+      const board = document.getElementById("board");
+      board.innerHTML = "";
+      moves = 0; pairs = 0; seconds = 0; first = null; lock = false;
+      document.getElementById("moves").textContent = "0";
+      document.getElementById("pairs").textContent = "0";
+      document.getElementById("time").textContent = "0";
+      document.getElementById("win").style.display = "none";
+      clearInterval(timer);
+      timer = setInterval(()=>{ seconds++; document.getElementById("time").textContent = seconds; }, 1000);
+      const deck = shuffle([...EMOJIS, ...EMOJIS]);
+      deck.forEach(e => {
+        const c = document.createElement("div");
+        c.className = "card";
+        c.dataset.emoji = e;
+        c.innerHTML = '<span class="back">★</span><span class="face">'+e+'</span>';
+        c.onclick = () => flip(c);
+        board.appendChild(c);
+      });
+    }
+    function flip(c){
+      if (lock || c.classList.contains("flipped") || c.classList.contains("matched")) return;
+      c.classList.add("flipped");
+      if (!first) { first = c; return; }
+      moves++;
+      document.getElementById("moves").textContent = moves;
+      if (first.dataset.emoji === c.dataset.emoji) {
+        first.classList.add("matched"); c.classList.add("matched");
+        first = null; pairs++;
+        document.getElementById("pairs").textContent = pairs;
+        if (pairs === 8) {
+          clearInterval(timer);
+          document.getElementById("win").style.display = "block";
+        }
+      } else {
+        lock = true;
+        const a = first; first = null;
+        setTimeout(()=>{ a.classList.remove("flipped"); c.classList.remove("flipped"); lock = false; }, 700);
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
